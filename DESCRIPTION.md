@@ -1,42 +1,56 @@
 # 💰 Haul
 
-**If you farm it, Haul has the numbers.**
+**Every run, on the record.**
 
-Haul is a farming session tracker that captures *everything*: every loot drop, every coin, experience, reputation, currencies, kills, and gathering. It values the lot and rolls it into a clean movable bar that tells you what this farm actually earns per hour.
+Haul writes down everything a play session gives you while you get on with playing: every drop and what it came from, every herb, ore and skin, every point of XP, every rep tick, every currency and every coin. Save the run, go try somewhere else, save that one too, and the numbers tell you which spot was worth your time. One download runs on **WoW: Forever** and **Retail**.
 
-## Retail and WoW: Forever
+**Free, and it stays free.** If Haul earns its spot on your screen, you can buy the goblins a Kaja'Cola on [Ko-fi](https://ko-fi.com/goblinengineeringco). It keeps the workshop running.
 
-Haul runs on both retail and WoW: Forever. Install it into each client's own AddOns folder and it tracks the same way on both, fishing catches included.
+## Which spot is better?
 
-## The Custom Header Bar
+That's the question Haul answers.
 
-A compact, movable readout you design yourself with template fields. Session time, haul value, gross, gold per hour, cash, arranged however you like. Glance at it mid-pull, or leave it running all night.
+- **Gatherers.** Skin, mine or pick herbs through a zone and save it as a session. Do the next zone. Now you know which one filled your bags faster, and with what.
+- **Farmers.** Every mob you killed and what it dropped, with each item's share of the whole haul. Run the same camp twice and see if the first time was luck.
+- **Levellers.** XP per hour, split into kills, quests, gathering and discovery. Find out whether that grind spot actually beats questing.
+- **Gold.** What the run was worth, per hour, at vendor or auction prices. Saving for your mount at 40? Watch the number, not the clock.
+
+You don't have to watch any of it. Haul keeps the log while you play.
+
+## On Forever
+
+- **Levelling to 60:** XP per hour and per source, live on the bar.
+- **Prices that fit the server:** Auctionator is supported and recommended (TSM is Retail only), and vendor prices are always there.
+- **Fishing counts:** catches are tagged as fish, so a fishing session reads as one.
+
+## The bar is yours
+
+A compact, movable readout you build from about a hundred fields: time, haul value, gold per hour, XP per hour, kills, rep, currencies, the last thing you looted, your zone. Glance at it mid-pull or leave it running all night.
 
 ## Sessions that know when to stop counting
 
-- **Pause actually pauses.** Anything you pick up while paused (a mailbox run, a vendor detour) is captured in the log but stays out of the session's totals and gold per hour. Your farm rate stays honest.
-- **Instances, set aside and picked back up.** Turn on "New session on instances" and zoning into a dungeon parks your open-world session untouched while the instance tracks on its own. Leave, and the old one picks up exactly where it was.
+- **Pause actually pauses.** A mailbox run or a vendor trip gets logged but stays out of the totals and the per-hour rates.
+- **Instances set aside.** Turn on "New session on instances" and a dungeon tracks on its own while your open-world run waits untouched. Leave, and it picks up where it was.
 - **Keep, merge, combine.** Every run banks to your history when you start a new one. Fold tonight's run into last night's and build a real record of what each farm is worth.
 
-## Real values, your price source
+## Numbers that don't lie
 
-Item values come from vendor prices or your auction data, with TSM and Auctionator supported. Per item, visible, priced. Exclude anything you don't count as income with a click. Gray quality and bound items value at vendor automatically. Mail gold is tracked as its own category, and returned auction items are never counted as new income, so a listing that came back doesn't read as profit.
+- Vendor, TSM or Auctionator prices, per item and visible.
+- Exclude anything you don't count as income with a click. Gray and bound items value at vendor.
+- Mail gold is its own category, and an auction that came back is never counted as new income.
 
-## Beyond loot
+## Join the community atlas (optional)
 
-- **Experience.** XP per session and per hour, attributed to kills, quests, gathering, and discovery.
-- **Reputation and currencies.** Every faction tick and currency gain, per session.
-- **Kills and gathering.** What you killed, what it dropped, which nodes you hit.
-- **The Data page.** Browse every saved session in detail: items, sources, timings, the works.
+Pair Haul with **GEC Uplink**, our free desktop companion, and your sessions feed the public **Zone Atlas** at [goblineng.co/data](https://goblineng.co/data): what each zone pays in gold, loot, XP, rep and kills per hour, built from real players' runs. The more runs go in, the better everyone's answer to "where should I farm?" gets. Your own history stays private to your account. Haul works fine without it.
 
-## Optional: your farm history, everywhere
+## Found a bug?
 
-Pair with **GEC Uplink**, our free desktop companion, and your sessions sync to your profile at [goblineng.co](https://goblineng.co). Gold totals, best sessions, and per-hour rates, browsable outside the game. Entirely optional. Haul is fully functional standalone.
+Type `/haul bug` and paste the result in a comment or on our [Discord](https://goblineng.co/discord). It never includes your character, realm or account name.
 
-## Don't forget to check out our other add-ons
+## Our other add-ons
 
-- **SBF** - Single Button Fishing
+- **SBF** - One button fishing for Forever and Retail. Cast, loot, lures, food and gear swaps on one key. Fish with SBF, count the haul with Haul.
 
-*Built in the open by Goblin Engineering Co. Feature requests and votes on what we build next: [goblineng.co/vote](https://goblineng.co/vote)*
+*Built in the open by Goblin Engineering Company. Tell us what to build next: [goblineng.co/vote](https://goblineng.co/vote)*
 
 ![Goblin Engineering Company - GEC](https://goblineng.co/brand/header.png)
