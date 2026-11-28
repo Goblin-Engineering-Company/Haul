@@ -4,7 +4,7 @@
 
 Haul writes down everything a play session gives you while you get on with playing: every drop and what it came from, every herb, ore and skin, every point of XP, every rep tick, every currency and every coin. Save the run, go try somewhere else, save that one too, and the numbers tell you which spot was worth your time. One download runs on **WoW: Forever** and **Retail**.
 
-**Free, and it stays free.** If Haul earns its spot on your screen, you can buy the goblins a Kaja'Cola on [Ko-fi](https://ko-fi.com/goblinengineeringco). It keeps the workshop running.
+**Free, and it stays free.** If Haul earns its spot on your screen, you can buy the goblins a Kaja'Cola on [Ko-fi](https://ko-fi.com/goblinengineeringco) or at [goblineng.co/support](https://goblineng.co/support). It keeps the workshop running.
 
 ## Which spot is better?
 
