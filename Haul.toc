@@ -1,9 +1,9 @@
-## Interface: 120100, 16001
+## Interface: 120100, 120105, 120107, 16001
 ## Title: Haul
 ## Notes: Loot / gold-per-hour tracker. Per-item exclude-from-gold, collapsible bar, reload-to-sync.
 ## Category: GEC
 ## Author: Goblin Engineering Company
-## Version: 2026.11.19.1
+## Version: 2026.12.01.1
 ## X-GEC-Channel: public
 ## X-WoWI-ID: 27172
 ## X-Curse-Project-ID: 1625852

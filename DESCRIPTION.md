@@ -6,7 +6,7 @@ Haul writes down everything a play session gives you while you get on with playi
 
 **Free, and it stays free.** If Haul earns its spot on your screen, buy the goblins a Kaja'Cola. It keeps the workshop running.
 
-[![Buy the goblins a Kaja'Cola on Ko-fi](https://raster.shields.io/badge/Buy_the_goblins_a_Kaja%27Cola-Ko--fi-F28C28?style=for-the-badge&logo=kofi&logoColor=white)](https://ko-fi.com/goblinengineeringco) [![Support the workshop at goblineng.co](https://raster.shields.io/badge/Support_the_workshop-goblineng.co-B07A33?style=for-the-badge)](https://goblineng.co/support)
+[![Buy the goblins a Kaja'Cola on Ko-fi](https://raster.shields.io/badge/Buy_the_goblins_a_Kaja--Cola-Ko--fi-F28C28?style=for-the-badge)](https://ko-fi.com/goblinengineeringco) [![Support the workshop at goblineng.co](https://raster.shields.io/badge/Support_the_workshop-goblineng.co-B07A33?style=for-the-badge)](https://goblineng.co/support)
 
 ## Which spot is better?
 

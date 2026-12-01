@@ -1,9 +1,9 @@
-# Haul 2026.11.19.1
+# Haul 2026.12.01.1
 
-**Haul 2026.11.19.1: Skill-Up Fix**
+**Haul 2026.12.01.1: Papers in Order**
 
-A one-fix release.
+Haul is now marked for Retail 12.1.5 and 12.1.7. If it showed as out of date and stopped loading, update and it should load normally again. Item names and colors that went missing after 12.1.5 are fixed too.
 
-**No more skill-up error.** Sometimes the "Your skill in ... has increased" message arrives in a protected form that addons aren't allowed to read. Haul tried to read it anyway and threw an error every time that message came in. Haul now leaves the sealed envelope alone and gets on with counting your loot. Your skill level still updates the next time you open the profession window.
+WoW: Forever support is unchanged, and so are your sessions, history and settings.
 
-Your sessions, history and settings are untouched. The ledgers are exactly where you left them.
+The clerk who forgot to renew the permit is now counting the ledgers by hand.
