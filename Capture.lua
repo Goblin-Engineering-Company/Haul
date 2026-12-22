@@ -52,6 +52,7 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("CHAT_MSG_LOOT")
 f:SetScript("OnEvent", function(_, event, a1)
   if event ~= "CHAT_MSG_LOOT" then return end
+  if a1 and issecretvalue and issecretvalue(a1) then return end   -- secret chat payload: string ops would error under taint
   local kind = a1 and LootKind(a1)
   if not kind then return end
   -- Crafting is NOT tracked yet (a future crafting library will own consumption + output as its own tab).

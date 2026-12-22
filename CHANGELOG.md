@@ -1,9 +1,5 @@
-# Haul 2026.12.01.1
+# Haul 2026.12.17.1
 
-**Haul 2026.12.01.1: Papers in Order**
+**No Peeking? No Problem!**
 
-Haul is now marked for Retail 12.1.5 and 12.1.7. If it showed as out of date and stopped loading, update and it should load normally again. Item names and colors that went missing after 12.1.5 are fixed too.
-
-WoW: Forever support is unchanged, and so are your sessions, history and settings.
-
-The clerk who forgot to renew the permit is now counting the ledgers by hand.
+WoW Forever and the latest Retail started hiding the fine print on some messages. Discovering a new zone could make Haul trip over its own ledger and spit out a Lua error. Our accountants have been retrained (and mildly threatened). Now, when the game keeps a secret, Haul skips that message and keeps tallying everything else. That goes for loot, gold, reputation, gathering and kills. Fewer errors, more coin counted. Time is money, friend!

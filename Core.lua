@@ -6,6 +6,9 @@ local GetItemInfoInstant = GetItemInfoInstant or (C_Item and C_Item.GetItemInfoI
 local GetCoinTextureString = GetCoinTextureString or (C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString)
 -- Forever has no CombatLogGetCurrentEventInfo; the opt-in CLEU kill path then sees nil and returns.
 local CombatLogGetCurrentEventInfo = CombatLogGetCurrentEventInfo or function() end
+-- Secret chat payloads (WoW 12 / Forever 1.60): a secret string still reports type "string" but ANY string op
+-- on it (:match, .., tostring-concat) errors under addon taint. Every CHAT_MSG_* handler checks this first.
+local function isSecret(v) return (issecretvalue and issecretvalue(v)) or false end
 
 -- ⚠️ Kill tracking is fed from the CHAT_MSG_COMBAT_XP_GAIN "X dies…" message (ns._recordKill), NOT from
 -- COMBAT_LOG_EVENT_UNFILTERED — that event is protected and its RegisterEvent is blocked by cross-addon taint in
@@ -527,7 +530,7 @@ end
 -- Locale-independent: GOLD_AMOUNT / SILVER_AMOUNT / COPPER_AMOUNT are the client's own localized
 -- "%d Gold" / "%d Silver" / "%d Copper" strings, so each becomes a capture pattern.
 local function parseLootMoney(msg)
-  if not msg then return 0 end
+  if not msg or isSecret(msg) then return 0 end   -- secret -> 0 -> caller falls back to the money delta
   local function grab(amountStr)
     if not amountStr then return 0 end
     return tonumber(msg:match((amountStr:gsub("%%d", "(%%d+)")))) or 0
@@ -540,7 +543,7 @@ local function onLootMoney(msg)
     local now = GetMoney()
     amount = math.max(0, now - (ns._lastMoney or now)); ns._lastMoney = now
   end
-  mdbg("CHAT_MSG_MONEY '" .. tostring(msg) .. "' ->", amount)
+  mdbg("CHAT_MSG_MONEY '" .. (isSecret(msg) and "<SECRET>" or tostring(msg)) .. "' ->", amount)
   -- mob-cash attribution returns the ls (and updates the LIVE per-mob cash); pass it so this is ONE coin event
   -- tagged ls=kill — no separate attribution row.
   local ls = ns._attribMobCash and ns._attribMobCash(amount) or nil
@@ -764,7 +767,7 @@ function ns.RepName(key)
 end
 
 local function onFactionRep(msg)
-  if not msg then return end
+  if not msg or isSecret(msg) then return end
   mdbg("[rep raw]", msg)   -- Debug-log (HaulDB.debug): confirm the event fires + see the exact text
   -- Try increases (sign +1) then decreases (sign -1).
   local faction, amount, sign
@@ -1028,7 +1031,7 @@ end
 -- subset (s.xpDiscovery / s.xpZones), never re-added to s.xp. Pattern derived from the global (locale-proof).
 local DISCOVERY_PATTERN = repPattern(ERR_ZONE_EXPLORED_XP)
 local function onSystemMsg(msg)
-  if not (msg and DISCOVERY_PATTERN) then return end
+  if not (msg and DISCOVERY_PATTERN) or isSecret(msg) then return end
   local zone, amtStr = msg:match(DISCOVERY_PATTERN)
   local amt = tonumber(amtStr)
   if not (zone and amt and amt > 0) then return end
@@ -1079,7 +1082,7 @@ ns._onQuestXP = onQuestXP   -- referenced from the QUEST_TURNED_IN dispatch
 local gatherPending   -- { node, t }  (consumable — XP source tagging)
 local lastGatherNode  -- { node, t }  (persistent — gates recordGatherLoot so fishing/containers aren't "gathered")
 local function onOpeningMsg(msg)
-  if type(msg) ~= "string" then return end
+  if type(msg) ~= "string" or isSecret(msg) then return end
   local node = msg:match(" on (.+)$")
   if not node then return end
   node = node:gsub("%s*%.%s*$", "")   -- drop the trailing period
@@ -1099,6 +1102,7 @@ local KILL_PATTERN = repPattern(COMBATLOG_XPGAIN_FIRSTPERSON)
 local UNNAMED_PATTERN = repPattern(COMBATLOG_XPGAIN_FIRSTPERSON_UNNAMED)
 local function onXPGainMsg(msg)
   if not msg then return end
+  if isSecret(msg) then mdbg("xpmsg: <SECRET>"); return end   -- unreadable: PLAYER_XP_UPDATE still books the total
   -- DEBUG (2026-07-17): is the kill XP line SECRET in 12.0 (name-filtered) or just failing the pattern?
   -- Secret-safe: check issecretvalue BEFORE printing (printing a secret can error). Toggle with /haul debug.
   if HaulDB and HaulDB.debug then
