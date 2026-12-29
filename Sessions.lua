@@ -7,6 +7,10 @@ local Theme = LibStub("GECTheme-1.0").ForAddon(function() return (HaulDB and Hau
 local frame, rows
 local expanded = {}   -- [history index] = true when its detail is open
 local selected = {}   -- [history index] = true when ticked for Combine
+-- PAGED list: only one page of rows exists at a time. A long history (500+ sessions across characters) built a
+-- row frame stack per session in one scroll child, which lagged the Data tab on open and on every scroll.
+local PAGE_SIZE = 50
+local page = 1
 
 local DETAIL_W = 372
 
@@ -173,88 +177,9 @@ local function Refresh()
     return ea > eb
   end)
 
-  for _, r in ipairs(rows) do r:Hide() end
-  for n, idx in ipairs(order) do
-    local h = hist[idx]
-    local r = rows[n]
-    if not r then
-      r = CreateFrame("Frame", nil, frame.child)   -- width comes from the Layout anchors (fills frame.child)
-      -- select checkbox (left) — ticks this session for Combine
-      r.pick = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
-      r.pick:SetSize(20, 20); r.pick:SetPoint("TOPLEFT", 0, -1)
-      Theme.Checkbox(r.pick)
-      -- clickable header that toggles the detail: fills from the checkbox to just left of the buttons
-      r.head = CreateFrame("Button", nil, r)
-      r.head:SetPoint("TOPLEFT", 20, 0); r.head:SetPoint("RIGHT", r, "RIGHT", -176, 0); r.head:SetHeight(22)
-      r.head:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-      r.head:SetScript("OnEnter", function(self)   -- explain the disk indicator (r._onDisk set per refresh)
-        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")   -- cursor-relative, consistent with the settings tips
-        GameTooltip:SetText(r._onDisk and "On disk" or "In memory only")
-        GameTooltip:AddLine(r._onDisk
-          and "Written to SavedVariables, safe across a crash."
-          or "Not yet written. Reload or log out to flush it to disk (Save reloads by default).",
-          0.9, 0.9, 0.9, true)
-        GameTooltip:Show()
-      end)
-      r.head:SetScript("OnLeave", GameTooltip_Hide)
-      r.head.text = r.head:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-      r.head.text:SetPoint("LEFT", 2, 0); r.head.text:SetPoint("RIGHT", -4, 0)
-      r.head.text:SetJustifyH("LEFT"); r.head.text:SetWordWrap(false)   -- one flowing line (clips at the buttons if very long)
-      -- detail snapshot (hidden until expanded); width set per-refresh to the panel width
-      r.detail = r:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
-      r.detail:SetPoint("TOPLEFT", 26, -24)
-      r.detail:SetJustifyH("LEFT"); r.detail:SetSpacing(2)
-      -- ONE category DROPDOWN (mirrors the live window), + a 2nd FontString for the selected category's
-      -- content. Choosing a category sets the shared HaulDB.dataCategory (all expanded rows follow it).
-      r.catBtn = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-      r.catBtn:SetSize(96, 18); Theme.Button(r.catBtn)
-      r.catBtn:SetFrameLevel(r.head:GetFrameLevel() + 2)
-      do   -- down-arrow so it reads as a dropdown
-        local a = r.catBtn:CreateTexture(nil, "OVERLAY")
-        a:SetTexture("Interface\\Buttons\\Arrow-Down-Up"); a:SetSize(12, 12); a:SetPoint("RIGHT", -3, -1)
-      end
-      do   -- left-align the label so the arrow never sits over the last letter
-        local fs = r.catBtn:GetFontString()
-        if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT", 6, 0); fs:SetJustifyH("LEFT") end
-      end
-      r.catBtn:SetScript("OnClick", function(self)
-        if not MenuUtil then   -- fallback: cycle when the modern menu API is missing
-          HaulDB.dataCategory = NextDataCat(HaulDB.dataCategory or "loot"); Refresh(); return
-        end
-        MenuUtil.CreateContextMenu(self, function(_, root)
-          root:CreateTitle("Category")
-          for _, c in ipairs(DATA_CATS) do
-            root:CreateRadio(c.t, function() return (HaulDB.dataCategory or "loot") == c.k end, function()
-              HaulDB.dataCategory = c.k; Refresh()
-            end)
-          end
-        end)
-      end)
-      r.catBtn:Hide()
-      -- per-session AccordionList content frame (replaces the old text block) — the SAME component the
-      -- live window uses, so a saved session gets identical expandable groups + value/% columns.
-      r.accFrame = CreateFrame("Frame", nil, r)
-      r.acc = Theme.AccordionList(r.accFrame, { theme = Theme, rowH = 18, indent = 14 })
-      r.resume = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-      r.resume:SetSize(52, 20); r.resume:SetPoint("TOPRIGHT", -118, -1); r.resume:SetText("Resume")
-      Theme.Button(r.resume)
-      r.merge = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-      r.merge:SetSize(52, 20); r.merge:SetPoint("TOPRIGHT", -62, -1); r.merge:SetText("Merge")
-      Theme.Button(r.merge)
-      r.del = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-      r.del:SetSize(56, 20); r.del:SetPoint("TOPRIGHT", -2, -1); r.del:SetText("Delete")
-      Theme.Button(r.del)
-      -- Undelete (shown only on soft-deleted rows, in the Merge slot; Resume/Merge hide there)
-      r.undel = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
-      r.undel:SetSize(62, 20); r.undel:SetPoint("TOPRIGHT", -60, -1); r.undel:SetText("Undelete")
-      Theme.Button(r.undel); r.undel:Hide()
-      -- keep the action buttons above the full-width clickable header
-      r.resume:SetFrameLevel(r.head:GetFrameLevel() + 2)
-      r.merge:SetFrameLevel(r.head:GetFrameLevel() + 2)
-      r.del:SetFrameLevel(r.head:GetFrameLevel() + 2)
-      r.undel:SetFrameLevel(r.head:GetFrameLevel() + 2)
-      rows[n] = r
-    end
+  -- one row's content. pcall'd per row below: one malformed saved session shows as an error line (and reaches
+  -- the error handler once) instead of aborting the whole refresh and blanking the list.
+  local function fillRow(r, idx, h)
     r.idx = idx
     r.pick:SetChecked(selected[idx] and true or false)
     r.pick:SetScript("OnClick", function(self)
@@ -341,6 +266,118 @@ local function Refresh()
     end
     r:Show()
   end
+
+  local total = #order
+  local pages = math.max(1, math.ceil(total / PAGE_SIZE))
+  if page > pages then page = pages end
+  if page < 1 then page = 1 end
+  local first = (page - 1) * PAGE_SIZE + 1
+  local last = math.min(total, page * PAGE_SIZE)
+  local reported = false
+  for _, r in ipairs(rows) do r:Hide() end
+  for n = first, last do
+    local idx = order[n]
+    local slot = n - first + 1
+    local h = hist[idx]
+    local r = rows[slot]
+    if not r then
+      r = CreateFrame("Frame", nil, frame.child)   -- width comes from the Layout anchors (fills frame.child)
+      -- select checkbox (left) — ticks this session for Combine
+      r.pick = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
+      r.pick:SetSize(20, 20); r.pick:SetPoint("TOPLEFT", 0, -1)
+      Theme.Checkbox(r.pick)
+      -- clickable header that toggles the detail: fills from the checkbox to just left of the buttons
+      r.head = CreateFrame("Button", nil, r)
+      r.head:SetPoint("TOPLEFT", 20, 0); r.head:SetPoint("RIGHT", r, "RIGHT", -176, 0); r.head:SetHeight(22)
+      r.head:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+      r.head:SetScript("OnEnter", function(self)   -- explain the disk indicator (r._onDisk set per refresh)
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")   -- cursor-relative, consistent with the settings tips
+        GameTooltip:SetText(r._onDisk and "On disk" or "In memory only")
+        GameTooltip:AddLine(r._onDisk
+          and "Written to SavedVariables, safe across a crash."
+          or "Not yet written. Reload or log out to flush it to disk (Save reloads by default).",
+          0.9, 0.9, 0.9, true)
+        GameTooltip:Show()
+      end)
+      r.head:SetScript("OnLeave", GameTooltip_Hide)
+      r.head.text = r.head:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+      r.head.text:SetPoint("LEFT", 2, 0); r.head.text:SetPoint("RIGHT", -4, 0)
+      r.head.text:SetJustifyH("LEFT"); r.head.text:SetWordWrap(false)   -- one flowing line (clips at the buttons if very long)
+      -- detail snapshot (hidden until expanded); width set per-refresh to the panel width
+      r.detail = r:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+      r.detail:SetPoint("TOPLEFT", 26, -24)
+      r.detail:SetJustifyH("LEFT"); r.detail:SetSpacing(2)
+      -- ONE category DROPDOWN (mirrors the live window), + a 2nd FontString for the selected category's
+      -- content. Choosing a category sets the shared HaulDB.dataCategory (all expanded rows follow it).
+      r.catBtn = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+      r.catBtn:SetSize(96, 18); Theme.Button(r.catBtn)
+      r.catBtn:SetFrameLevel(r.head:GetFrameLevel() + 2)
+      do   -- down-arrow so it reads as a dropdown
+        local a = r.catBtn:CreateTexture(nil, "OVERLAY")
+        a:SetTexture("Interface\\Buttons\\Arrow-Down-Up"); a:SetSize(12, 12); a:SetPoint("RIGHT", -3, -1)
+      end
+      do   -- left-align the label so the arrow never sits over the last letter
+        local fs = r.catBtn:GetFontString()
+        if fs then fs:ClearAllPoints(); fs:SetPoint("LEFT", 6, 0); fs:SetJustifyH("LEFT") end
+      end
+      r.catBtn:SetScript("OnClick", function(self)
+        if not MenuUtil then   -- fallback: cycle when the modern menu API is missing
+          HaulDB.dataCategory = NextDataCat(HaulDB.dataCategory or "loot"); Refresh(); return
+        end
+        MenuUtil.CreateContextMenu(self, function(_, root)
+          root:CreateTitle("Category")
+          for _, c in ipairs(DATA_CATS) do
+            root:CreateRadio(c.t, function() return (HaulDB.dataCategory or "loot") == c.k end, function()
+              HaulDB.dataCategory = c.k; Refresh()
+            end)
+          end
+        end)
+      end)
+      r.catBtn:Hide()
+      -- per-session AccordionList content frame (replaces the old text block) — the SAME component the
+      -- live window uses, so a saved session gets identical expandable groups + value/% columns.
+      r.accFrame = CreateFrame("Frame", nil, r)
+      r.acc = Theme.AccordionList(r.accFrame, { theme = Theme, rowH = 18, indent = 14 })
+      r.resume = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+      r.resume:SetSize(52, 20); r.resume:SetPoint("TOPRIGHT", -118, -1); r.resume:SetText("Resume")
+      Theme.Button(r.resume)
+      r.merge = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+      r.merge:SetSize(52, 20); r.merge:SetPoint("TOPRIGHT", -62, -1); r.merge:SetText("Merge")
+      Theme.Button(r.merge)
+      r.del = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+      r.del:SetSize(56, 20); r.del:SetPoint("TOPRIGHT", -2, -1); r.del:SetText("Delete")
+      Theme.Button(r.del)
+      -- Undelete (shown only on soft-deleted rows, in the Merge slot; Resume/Merge hide there)
+      r.undel = CreateFrame("Button", nil, r, "UIPanelButtonTemplate")
+      r.undel:SetSize(62, 20); r.undel:SetPoint("TOPRIGHT", -60, -1); r.undel:SetText("Undelete")
+      Theme.Button(r.undel); r.undel:Hide()
+      -- keep the action buttons above the full-width clickable header
+      r.resume:SetFrameLevel(r.head:GetFrameLevel() + 2)
+      r.merge:SetFrameLevel(r.head:GetFrameLevel() + 2)
+      r.del:SetFrameLevel(r.head:GetFrameLevel() + 2)
+      r.undel:SetFrameLevel(r.head:GetFrameLevel() + 2)
+      rows[slot] = r
+    end
+    local ok, err = pcall(fillRow, r, idx, h)
+    if not ok then
+      if not reported then reported = true; geterrorhandler()(err) end
+      r.detail:Hide(); r.catBtn:Hide(); if r.accFrame then r.accFrame:Hide() end
+      r.resume:Hide(); r.merge:Hide(); r.undel:Hide(); r.pick:Hide()
+      r.head.text:SetAlpha(1)
+      r.head.text:SetText("|cffff6060saved session #" .. tostring(idx) .. " couldn't be shown|r  |cff808080" .. tostring(err) .. "|r")
+      r.rowH = 24; r:SetHeight(24); r:Show()
+    end
+  end
+  if frame.pager then
+    local multi = pages > 1
+    frame.pager:SetShown(multi)
+    frame.sf:SetPoint("BOTTOMRIGHT", -16, multi and 30 or 4)
+    if multi then
+      frame.pager.label:SetText(("Sessions %d-%d of %d"):format(first, last, total))
+      frame.pager.prev:SetEnabled(page > 1)
+      frame.pager.next:SetEnabled(page < pages)
+    end
+  end
   Layout()
   frame.empty:SetShown(#order == 0)
   if frame.updateCombine then frame.updateCombine() end
@@ -370,7 +407,7 @@ function ns.EmbedSessions(host)
   mine:SetChecked(HaulDB.sessionsMineOnly)
   Theme.Checkbox(mine)
   mine:SetScript("OnClick", function(self)
-    HaulDB.sessionsMineOnly = self:GetChecked() and true or false; Refresh()
+    HaulDB.sessionsMineOnly = self:GetChecked() and true or false; page = 1; Refresh()
   end)
   local ml = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
   ml:SetPoint("LEFT", mine, "RIGHT", 2, 0); ml:SetText("This character only")
@@ -403,9 +440,9 @@ function ns.EmbedSessions(host)
       end
       root:CreateTitle("Sessions")   -- order of the session list itself
       root:CreateRadio("Recent (saved)", function() return (HaulDB.dataSessionSort or "recent") == "recent" end,
-        function() HaulDB.dataSessionSort = "recent"; Refresh() end)
+        function() HaulDB.dataSessionSort = "recent"; page = 1; Refresh() end)
       root:CreateRadio("By date", function() return HaulDB.dataSessionSort == "date" end,
-        function() HaulDB.dataSessionSort = "date"; Refresh() end)
+        function() HaulDB.dataSessionSort = "date"; page = 1; Refresh() end)
     end)
   end)
   -- Combine: fuse the ticked sessions into one new saved entry (originals kept)
@@ -430,6 +467,24 @@ function ns.EmbedSessions(host)
   local sf = CreateFrame("ScrollFrame", "HaulSessionsScroll", frame)   -- bare: modern MinimalScrollBar
   sf:SetPoint("TOPLEFT", 0, -28); sf:SetPoint("BOTTOMRIGHT", -16, 4)
   frame.child = CreateFrame("Frame", nil, sf); frame.child:SetSize(384, 1)
+  frame.sf = sf
+  -- pager (shown only when there's more than one page)
+  local pager = CreateFrame("Frame", nil, frame)
+  pager:SetPoint("BOTTOMLEFT", 0, 2); pager:SetPoint("BOTTOMRIGHT", -2, 2); pager:SetHeight(24)
+  pager.prev = CreateFrame("Button", nil, pager, "UIPanelButtonTemplate")
+  pager.prev:SetSize(70, 22); pager.prev:SetPoint("LEFT", 0, 0); pager.prev:SetText("< Newer")
+  Theme.Button(pager.prev)
+  pager.next = CreateFrame("Button", nil, pager, "UIPanelButtonTemplate")
+  pager.next:SetSize(70, 22); pager.next:SetPoint("RIGHT", 0, 0); pager.next:SetText("Older >")
+  Theme.Button(pager.next)
+  pager.label = pager:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+  pager.label:SetPoint("CENTER", 0, 0)
+  Theme.Font(pager.label, "textDim")
+  local function turn(d) page = page + d; sf:SetVerticalScroll(0); Refresh() end
+  pager.prev:SetScript("OnClick", function() turn(-1) end)
+  pager.next:SetScript("OnClick", function() turn(1) end)
+  pager:Hide()
+  frame.pager = pager
   sf:SetScrollChild(frame.child)
   ns.AttachScrollBar(sf)
   -- keep the scroll child as wide as the scroll frame so the rows fill the panel width

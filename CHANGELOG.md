@@ -1,5 +1,5 @@
-# Haul 2026.12.17.1
+# Haul 2026.12.29.1
 
-**No Peeking? No Problem!**
+**The Ledger Got Too Fat to Lift!**
 
-WoW Forever and the latest Retail started hiding the fine print on some messages. Discovering a new zone could make Haul trip over its own ledger and spit out a Lua error. Our accountants have been retrained (and mildly threatened). Now, when the game keeps a secret, Haul skips that message and keeps tallying everything else. That goes for loot, gold, reputation, gathering and kills. Fewer errors, more coin counted. Time is money, friend!
+Some of our most dedicated hoarders, with hundreds of saved sessions across a whole stable of characters, found the Data tab groaning, lagging, and sometimes showing a long, sad, empty list. Our accountants tried to haul every page of the ledger onto the desk at once. They've learned their lesson. Saved sessions now come 50 to a page with Newer and Older buttons, so the tab opens fast and scrolls smooth no matter how rich you are. And if one dusty old entry gets smudged, it shows up as a single red line instead of blanking the whole book. More sessions, less lag. Time is money, friend!

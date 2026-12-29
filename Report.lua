@@ -247,7 +247,9 @@ local function dataLines(out)
     parts[#parts + 1] = line
   end
   out[#out + 1] = ("  version=%s  sessions=%d  open=%s  parked=%s"):format(
-    tostring(d.version), count(d.sessions), tostring(d._open or "-"), tostring(d._sidelined or "-"))
+    tostring(d.version), count(d.sessions),
+    (type(d._open) == "table" and ("sid " .. tostring(d._open.sid))) or tostring(d._open or "-"),
+    (type(d._sidelined) == "table" and ("sid " .. tostring(d._sidelined.sid))) or tostring(d._sidelined or "-"))
   out[#out + 1] = "  streams: " .. table.concat(parts, "  |  ")
 end
 
@@ -267,7 +269,12 @@ function Haul.BugReport(note)
     [_G.WOW_PROJECT_MISTS_CLASSIC or -6]            = "Mists Classic",
   }
   local proj = _G.WOW_PROJECT_ID
-  local flavor = (proj and FLAVORS[proj]) or (proj and ("unknown flavor id " .. tostring(proj))) or "unknown"
+  -- WoW Forever (interface 16xxx) has its own project id (changed once already) and no WOW_PROJECT_* name; key on
+  -- the interface, the same way SBF's report does.
+  local ifaceNum = tonumber((select(4, GetBuildInfo())))
+  local flavor = (proj and FLAVORS[proj])
+    or (ifaceNum and ifaceNum >= 16000 and ifaceNum < 20000 and ("WoW: Forever (project " .. tostring(proj) .. ")"))
+    or (proj and ("unknown flavor id " .. tostring(proj))) or "unknown"
   local gameVer, build, _, iface = GetBuildInfo()
   out[#out + 1] = ("wow    : %s %s (build %s)  interface %s  locale %s"):format(
     flavor, tostring(gameVer), tostring(build), tostring(iface), tostring(GetLocale and GetLocale() or "?"))
